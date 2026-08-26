@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مصنع APK</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{
+  --ink:#16202A;
+  --steel:#EDF0F3;
+  --paper:#F7F9FB;
+  --line:#D3DBE3;
+  --blue:#1F4FFF;
+  --amber:#C97A00;
+  --green:#0E7A4D;
+  --red:#B3261E;
+  --muted:#5C6B7A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--steel);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:28px 28px;
+  color:var(--ink);
+  font-family:'Tajawal',system-ui,sans-serif;
+  font-size:16px;line-height:1.7;
+  padding:20px 14px 60px;
+}
+.wrap{max-width:640px;margin:0 auto}
+header{margin-bottom:22px}
+.eyebrow{
+  font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;
+  color:var(--muted);text-transform:uppercase;direction:ltr;text-align:right;
+}
+h1{
+  font-family:'Reem Kufi',sans-serif;font-weight:700;font-size:34px;
+  margin:2px 0 6px;letter-spacing:-.01em;
+}
+.lede{color:var(--muted);font-size:15px;margin:0}
+.card{
+  background:var(--paper);border:1px solid var(--line);border-radius:14px;
+  padding:18px;margin-bottom:16px;
+}
+.card h2{
+  font-family:'Reem Kufi',sans-serif;font-size:18px;font-weight:500;margin:0 0 14px;
+  display:flex;align-items:center;gap:8px;
+}
+.card h2 .n{
+  font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--blue);
+  border:1px solid var(--blue);border-radius:6px;padding:1px 6px;
+}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 5px}
+label:first-of-type{margin-top:0}
+.hint{font-size:12.5px;color:var(--muted);margin:5px 0 0;line-height:1.6}
+.hint a{color:var(--blue)}
+input[type=text],input[type=password],select{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+  background:#fff;font-family:'Tajawal',sans-serif;font-size:15px;color:var(--ink);
+}
+input[dir=ltr]{font-family:'IBM Plex Mono',monospace;font-size:13.5px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.row{display:flex;gap:10px}
+.row>*{flex:1}
+.check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px}
+.check input{width:18px;height:18px;accent-color:var(--blue)}
+.drop{
+  margin-top:14px;border:1.5px dashed var(--line);border-radius:11px;background:#fff;
+  padding:22px 14px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.drop:hover,.drop.over{border-color:var(--blue);background:#F4F7FF}
+.drop .big{font-weight:700;font-size:15px}
+.drop .sm{font-size:12.5px;color:var(--muted);margin-top:3px}
+.drop.has{border-style:solid;border-color:var(--green);background:#F1F9F5}
+button.go{
+  width:100%;margin-top:16px;padding:14px;border:none;border-radius:10px;
+  background:var(--ink);color:#fff;font-family:'Reem Kufi',sans-serif;font-size:17px;
+  cursor:pointer;transition:background .15s;
+}
+button.go:hover{background:#25333F}
+button.go:disabled{background:#9AA7B2;cursor:not-allowed}
+/* pipeline */
+#pipe{display:none}
+.track{position:relative;padding-right:26px}
+.track::before{
+  content:"";position:absolute;right:9px;top:12px;bottom:12px;width:2px;background:var(--line);
+}
+.stage{position:relative;padding:9px 0;display:flex;align-items:center;gap:10px}
+.stage .dot{
+  position:absolute;right:-22px;top:15px;width:12px;height:12px;border-radius:50%;
+  background:#fff;border:2px solid var(--line);
+}
+.stage .txt{font-size:15px;color:var(--muted)}
+.stage .meta{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);margin-inline-start:auto}
+.stage[data-s=run] .dot{border-color:var(--amber);background:var(--amber);animation:pulse 1.1s ease-in-out infinite}
+.stage[data-s=run] .txt{color:var(--ink);font-weight:700}
+.stage[data-s=ok] .dot{border-color:var(--green);background:var(--green)}
+.stage[data-s=ok] .txt{color:var(--ink)}
+.stage[data-s=bad] .dot{border-color:var(--red);background:var(--red)}
+.stage[data-s=bad] .txt{color:var(--red);font-weight:700}
+@keyframes pulse{50%{transform:scale(1.45);opacity:.65}}
+@media (prefers-reduced-motion:reduce){.stage[data-s=run] .dot{animation:none}}
+#log{
+  margin-top:14px;background:var(--ink);color:#CBD8E4;border-radius:10px;padding:12px;
+  font-family:'IBM Plex Mono',monospace;font-size:12px;line-height:1.75;direction:ltr;text-align:left;
+  max-height:210px;overflow:auto;white-space:pre-wrap;word-break:break-word;
+}
+#log .e{color:#FF9C93}
+#log .g{color:#7FE0AE}
+/* result */
+#done{display:none;border-color:var(--green);background:#F1F9F5}
+#done h2{color:var(--green)}
+.dl{
+  display:block;text-align:center;padding:15px;border-radius:10px;background:var(--green);
+  color:#fff;text-decoration:none;font-family:'Reem Kufi',sans-serif;font-size:18px;
+}
+.alt{display:block;text-align:center;margin-top:10px;font-size:14px;color:var(--blue)}
+.err{background:#FDF3F2;border-color:#E9C4C0}
+footer{text-align:center;font-size:12.5px;color:var(--muted);margin-top:26px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">zip &rarr; github &rarr; apk</div>
+  <h1>مصنع APK</h1>
+  <p class="lede">ارفع مشروعك مضغوطًا، وسيتولى الباقي: النشر على GitHub، البناء، ثم رابط التحميل.</p>
+</header>
+
+<div class="card" id="form">
+  <h2><span class="n">١</span> الاتصال بـ GitHub</h2>
+
+  <label for="tok">المفتاح الشخصي (Token)</label>
+  <input type="password" id="tok" dir="ltr" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off">
+  <p class="hint">أنشئه من <a href="https://github.com/settings/tokens/new?scopes=repo,workflow&description=APK%20Factory" target="_blank" rel="noopener">هذه الصفحة</a> مع تفعيل الصلاحيتين <b>repo</b> و<b>workflow</b>. لا يُحفظ في أي مكان — أعد لصقه كل مرة.</p>
+
+  <label for="repo">اسم المستودع</label>
+  <div class="row">
+    <input type="text" id="repo" dir="ltr" value="my-apk-builds" placeholder="my-app">
+  </div>
+  <p class="hint">إن لم يكن موجودًا سيُنشأ تلقائيًا. الرفع مرة أخرى بنفس الاسم يستبدل المحتوى السابق.</p>
+
+  <label for="kind">نوع المشروع</label>
+  <select id="kind">
+    <option value="auto">تعرّف تلقائي (موصى به)</option>
+    <option value="flutter">Flutter</option>
+    <option value="android">أندرويد أصلي (Gradle)</option>
+  </select>
+
+  <div class="check">
+    <input type="checkbox" id="priv">
+    <label for="priv" style="margin:0;font-weight:400">اجعل المستودع خاصًا</label>
+  </div>
+  <p class="hint">المستودع العام يعطي رابط تحميل مباشرًا يعمل على أي جهاز. الخاص يتطلب تسجيل دخول عند التحميل.</p>
+
+  <h2 style="margin-top:22px"><span class="n">٢</span> ملف المشروع</h2>
+  <label class="drop" id="drop" for="file">
+    <div class="big" id="dropBig">اختر ملف ZIP</div>
+    <div class="sm" id="dropSm">مجلد المشروع مضغوطًا — يُستبعد build و.dart_tool تلقائيًا</div>
+  </label>
+  <input type="file" id="file" hidden>
+
+  <button class="go" id="go">ابدأ البناء</button>
+</div>
+
+<div class="card" id="pipe">
+  <h2><span class="n">٣</span> سير العمل</h2>
+  <div class="track">
+    <div class="stage" id="s1"><span class="dot"></span><span class="txt">فك ضغط الملفات</span><span class="meta"></span></div>
+    <div class="stage" id="s2"><span class="dot"></span><span class="txt">تجهيز المستودع</span><span class="meta"></span></div>
+    <div class="stage" id="s3"><span class="dot"></span><span class="txt">رفع الملفات</span><span class="meta"></span></div>
+    <div class="stage" id="s4"><span class="dot"></span><span class="txt">بناء APK على GitHub</span><span class="meta"></span></div>
+    <div class="stage" id="s5"><span class="dot"></span><span class="txt">جلب رابط التحميل</span><span class="meta"></span></div>
+  </div>
+  <div id="log"></div>
+</div>
+
+<div class="card" id="done">
+  <h2>جاهز</h2>
+  <a class="dl" id="dlBtn" href="#" target="_blank" rel="noopener">تحميل APK</a>
+  <a class="alt" id="repoBtn" href="#" target="_blank" rel="noopener">فتح صفحة البناء على GitHub</a>
+</div>
+
+<footer>يعمل من متصفح جوالك مباشرة · لا يمر أي ملف عبر خادم وسيط</footer>
+</div>
+
+<script>
+const API='https://api.github.com';
+const $=id=>document.getElementById(id);
+let zipFile=null, busy=false;
+
+/* ---------- واجهة ---------- */
+function stage(id,s,meta){const el=$(id);el.dataset.s=s;if(meta!==undefined)el.querySelector('.meta').textContent=meta;}
+function log(msg,cls){const l=$('log');const s=document.createElement('span');if(cls)s.className=cls;s.textContent=msg+'\n';l.appendChild(s);l.scrollTop=l.scrollHeight;}
+function fail(msg){log('✗ '+msg,'e');}
+
+$('drop').ondragover=e=>{e.preventDefault();$('drop').classList.add('over');};
+$('drop').ondragleave=()=>$('drop').classList.remove('over');
+$('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');pick(e.dataTransfer.files[0]);};
+$('file').onchange=e=>pick(e.target.files[0]);
+function pick(f){
+  if(!f)return;
+  if(!f.name.toLowerCase().endsWith('.zip')){$('dropSm').textContent='هذا ليس ملف ZIP — اختر ملفًا بامتداد .zip';return;}
+  zipFile=f;
+  $('drop').classList.add('has');
+  $('dropBig').textContent=f.name;
+  $('dropSm').textContent=(f.size/1048576).toFixed(1)+' ميجابايت — جاهز';
+}
+
+/* ---------- أدوات ---------- */
+async function gh(path,opts={}){
+  const tok=$('tok').value.trim();
+  const r=await fetch(API+path,{...opts,headers:{
+    'Authorization':'Bearer '+tok,
+    'Accept':'application/vnd.github+json',
+    'X-GitHub-Api-Version':'2022-11-28',
+    ...(opts.body?{'Content-Type':'application/json'}:{}),
+    ...(opts.headers||{})
+  }});
+  let data=null;
+  const txt=await r.text();
+  if(txt){try{data=JSON.parse(txt);}catch(e){}}
+  return {ok:r.ok,status:r.status,data};
+}
+function b64(buf){
+  const bytes=new Uint8Array(buf);let bin='';const C=0x8000;
+  for(let i=0;i<bytes.length;i+=C)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+C));
+  return btoa(bin);
+}
+const SKIP=[/(^|\/)\.git\//,/(^|\/)build\//,/(^|\/)\.dart_tool\//,/(^|\/)\.gradle\//,/(^|\/)node_modules\//,/(^|\/)\.idea\//,/(^|\/)\.DS_Store$/,/(^|\/)local\.properties$/,/\.apk$/,/\.aab$/,/(^|\/)__MACOSX\//];
+const skip=p=>SKIP.some(r=>r.test(p));
+
+function workflowFor(kind){
+  const head=`name: build-apk
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+`;
+  const body = kind==='flutter' ? `      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter build apk --release
+      - name: publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-\${{ github.run_number }}
+          name: APK رقم \${{ github.run_number }}
+          files: build/app/outputs/flutter-apk/*.apk
+` : `      - uses: gradle/actions/setup-gradle@v4
+      - run: gradle assembleDebug --no-daemon
+      - name: publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-\${{ github.run_number }}
+          name: APK رقم \${{ github.run_number }}
+          files: app/build/outputs/apk/debug/*.apk
+`;
+  return head+body;
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- العملية ---------- */
+$('go').onclick=run;
+async function run(){
+  if(busy)return;
+  if(!$('tok').value.trim()){alert('الصق المفتاح الشخصي أولًا');return;}
+  if(!zipFile){alert('اختر ملف ZIP للمشروع');return;}
+  const repoName=$('repo').value.trim().replace(/[^A-Za-z0-9._-]/g,'-');
+  if(!repoName){alert('اكتب اسمًا للمستودع');return;}
+
+  busy=true;$('go').disabled=true;$('go').textContent='جارٍ العمل…';
+  $('pipe').style.display='block';$('done').style.display='none';$('log').textContent='';
+  ['s1','s2','s3','s4','s5'].forEach(s=>stage(s,'',''));
+
+  try{
+    /* 1 — فك الضغط */
+    stage('s1','run');
+    const zip=await JSZip.loadAsync(zipFile);
+    let paths=[];
+    zip.forEach((p,e)=>{if(!e.dir&&!skip(p))paths.push(p);});
+    if(!paths.length)throw new Error('الملف المضغوط فارغ أو كل محتوياته مستبعدة');
+    // إزالة المجلد الجذر الزائد إن وُجد
+    const first=paths[0].split('/')[0];
+    const nested=paths.every(p=>p.startsWith(first+'/'));
+    const strip=p=>nested?p.slice(first.length+1):p;
+
+    let kind=$('kind').value;
+    if(kind==='auto'){
+      const rel=paths.map(strip);
+      kind = rel.includes('pubspec.yaml') ? 'flutter'
+           : (rel.some(p=>/^(gradlew|settings\.gradle)/.test(p)) ? 'android' : null);
+      if(!kind)throw new Error('لم أتعرّف على نوع المشروع — لا يوجد pubspec.yaml ولا gradlew في الجذر. حدد النوع يدويًا.');
+    }
+    stage('s1','ok',paths.length+' ملف');
+    log('نوع المشروع: '+(kind==='flutter'?'Flutter':'Android'),'g');
+
+    /* 2 — المستودع */
+    stage('s2','run');
+    const me=await gh('/user');
+    if(!me.ok)throw new Error(me.status===401?'المفتاح غير صالح أو منتهي':'تعذّر الوصول لحسابك ('+me.status+')');
+    const owner=me.data.login;
+    log('الحساب: '+owner);
+    const mk=await gh('/user/repos',{method:'POST',body:JSON.stringify({name:repoName,private:$('priv').checked,description:'بناء APK تلقائي',auto_init:false})});
+    if(mk.ok)log('أُنشئ المستودع '+repoName,'g');
+    else if(mk.status===422)log('المستودع موجود — سيُحدَّث');
+    else throw new Error('تعذّر إنشاء المستودع: '+(mk.data&&mk.data.message||mk.status));
+    const base='/repos/'+owner+'/'+repoName;
+    stage('s2','ok',owner+'/'+repoName);
+
+    /* 3 — الرفع */
+    stage('s3','run','0/'+paths.length);
+    const tree=[];let n=0;
+    const queue=paths.slice();
+    async function worker(){
+      while(queue.length){
+        const p=queue.shift();
+        const buf=await zip.file(p).async('arraybuffer');
+        const b=await gh(base+'/git/blobs',{method:'POST',body:JSON.stringify({content:b64(buf),encoding:'base64'})});
+        if(!b.ok)throw new Error('فشل رفع '+p+' ('+(b.data&&b.data.message||b.status)+')');
+        tree.push({path:strip(p),mode:'100644',type:'blob',sha:b.data.sha});
+        stage('s3','run',(++n)+'/'+paths.length);
+      }
+    }
+    await Promise.all(Array.from({length:5},worker));
+
+    // ملف البناء
+    const wf=await gh(base+'/git/blobs',{method:'POST',body:JSON.stringify({content:b64(new TextEncoder().encode(workflowFor(kind)).buffer),encoding:'base64'})});
+    if(!wf.ok)throw new Error('تعذّر تجهيز ملف البناء');
+    tree.push({path:'.github/workflows/build-apk.yml',mode:'100644',type:'blob',sha:wf.data.sha});
+
+    const t=await gh(base+'/git/trees',{method:'POST',body:JSON.stringify({tree})});
+    if(!t.ok)throw new Error('تعذّر تركيب الملفات: '+(t.data&&t.data.message||t.status));
+    const head=await gh(base+'/git/ref/heads/main');
+    const parents=head.ok?[head.data.object.sha]:[];
+    const c=await gh(base+'/git/commits',{method:'POST',body:JSON.stringify({message:'رفع من مصنع APK',tree:t.data.sha,parents})});
+    if(!c.ok)throw new Error('تعذّر حفظ النسخة: '+(c.data&&c.data.message||c.status));
+    const sha=c.data.sha;
+    const push=head.ok
+      ? await gh(base+'/git/refs/heads/main',{method:'PATCH',body:JSON.stringify({sha,force:true})})
+      : await gh(base+'/git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/main',sha})});
+    if(!push.ok){
+      const m=(push.data&&push.data.message)||'';
+      throw new Error(/workflow/i.test(m)?'المفتاح ينقصه صلاحية workflow — أنشئ مفتاحًا جديدًا وفعّلها':'تعذّر النشر: '+(m||push.status));
+    }
+    stage('s3','ok',paths.length+1+' ملف');
+    log('نُشرت الملفات على الفرع main','g');
+
+    /* 4 — البناء */
+    stage('s4','run','بدء…');
+    let runInfo=null;
+    for(let i=0;i<20&&!runInfo;i++){
+      await sleep(3000);
+      const rs=await gh(base+'/actions/runs?per_page=15');
+      if(rs.ok&&rs.data.workflow_runs)runInfo=rs.data.workflow_runs.find(r=>r.head_sha===sha)||null;
+    }
+    if(!runInfo)throw new Error('لم تبدأ عملية البناء — تأكد أن Actions مفعّل في إعدادات المستودع');
+    $('repoBtn').href=runInfo.html_url;
+    log('بدأ البناء رقم '+runInfo.run_number);
+    const t0=Date.now();
+    while(runInfo.status!=='completed'){
+      await sleep(6000);
+      const r=await gh(base+'/actions/runs/'+runInfo.id);
+      if(r.ok)runInfo=r.data;
+      stage('s4','run',Math.round((Date.now()-t0)/1000)+' ث');
+      if(Date.now()-t0>25*60*1000)throw new Error('تجاوز البناء 25 دقيقة — راجع السجل على GitHub');
+    }
+    if(runInfo.conclusion!=='success'){
+      stage('s4','bad',runInfo.conclusion);
+      $('repoBtn').href=runInfo.html_url;
+      throw new Error('فشل البناء في GitHub. افتح السجل لمعرفة السطر الذي توقف عنده: '+runInfo.html_url);
+    }
+    stage('s4','ok',Math.round((Date.now()-t0)/1000)+' ث');
+
+    /* 5 — الرابط */
+    stage('s5','run');
+    let rel=await gh(base+'/releases/tags/build-'+runInfo.run_number);
+    if(!rel.ok)rel=await gh(base+'/releases/latest');
+    const asset=rel.ok&&rel.data.assets&&rel.data.assets.find(a=>a.name.endsWith('.apk'));
+    if(!asset)throw new Error('اكتمل البناء لكن لم أجد ملف APK في الإصدار');
+    stage('s5','ok',(asset.size/1048576).toFixed(1)+' م.ب');
+    $('dlBtn').href=asset.browser_download_url;
+    $('dlBtn').textContent='تحميل '+asset.name;
+    $('repoBtn').href=rel.data.html_url;
+    $('repoBtn').textContent='فتح صفحة الإصدار على GitHub';
+    $('done').style.display='block';
+    log('✓ APK جاهز','g');
+    $('done').scrollIntoView({behavior:'smooth',block:'center'});
+
+  }catch(e){
+    fail(e.message||String(e));
+    ['s1','s2','s3','s4','s5'].forEach(s=>{if($(s).dataset.s==='run')stage(s,'bad');});
+    if($('repoBtn').getAttribute('href')!=='#'){
+      $('done').style.display='block';
+      $('done').classList.add('err');
+      $('done').querySelector('h2').textContent='توقف قبل الإنتهاء';
+      $('dlBtn').style.display='none';
+      $('repoBtn').textContent='افتح السجل على GitHub';
+    }
+  }finally{
+    busy=false;$('go').disabled=false;$('go').textContent='ابدأ البناء';
+  }
+}
+</script>
+</body>
+</html>
